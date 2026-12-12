@@ -1,0 +1,54 @@
+#!/bin/sh
+# AMS input: grand canonical Monte Carlo (GCMC) adsorption of a guest molecule
+# in a periodic host at fixed chemical potential and temperature.
+# Replace every <...> placeholder.  Run:  sh NAME.run > NAME.out  (or run_array.sh)
+export AMS_JOBNAME=<NAME>
+"$AMSBIN/ams" << eor
+
+Task GCMC
+
+# Relax every trial structure before the accept/reject test
+GeometryOptimization
+    MaxIterations <500>
+    PretendConverged Yes      # capped optimisations count as converged - report how many!
+End
+
+GCMC
+    Molecule
+        SystemName guest                   # the "System guest" block below
+        ChemicalPotential <MU> [kJ/mol]    # from chemical_potential.py
+    End
+    Iterations <10000>
+    Temperature <298.15>
+    MinDistance 1.0                        # closest allowed contact on insertion (angstrom)
+    MaxDistance 5.0
+End
+
+# Host framework (periodic): atoms, lattice and, for force fields, bond orders
+System
+    Atoms
+        <Element  x  y  z>
+    End
+    Lattice
+        <a1x  a1y  a1z>
+        <a2x  a2y  a2z>
+        <a3x  a3y  a3z>
+    End
+    BondOrders
+        <atom_i  atom_j  order  [cell offsets]>
+    End
+End
+
+# Guest molecule to insert
+System guest
+    Atoms
+        <Element  x  y  z>
+    End
+End
+
+Engine ForceField
+    UFF
+        Library UFF4MOF-II            # UFF parameters extended for MOF metal nodes
+    End
+EndEngine
+eor

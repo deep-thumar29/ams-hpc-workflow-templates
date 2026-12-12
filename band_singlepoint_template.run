@@ -1,0 +1,41 @@
+#!/bin/sh
+# AMS input: periodic DFT single point with BAND, PBE-D3(BJ)/TZP.
+# Typical use: re-evaluate host-guest energies on GFN1-xTB-relaxed geometries.
+# Binding energy = E(host+guest) - E(host) - E(guest), all at the same settings.
+export AMS_JOBNAME=<NAME>
+"$AMSBIN/ams" << eor
+
+Task SinglePoint
+
+System
+    Atoms
+        <Element  x  y  z>
+    End
+    Lattice
+        <a1x  a1y  a1z>
+        <a2x  a2y  a2z>
+        <a3x  a3y  a3z>
+    End
+End
+
+Engine BAND
+    Basis
+        Type TZP
+        Core Large
+    End
+    XC
+        GGA PBE
+        Dispersion GRIMME3 BJDAMP
+    End
+    Relativity
+        Level Scalar
+    End
+    KSpace
+        Quality Basic                 # check convergence for your cell size
+    End
+    NumericalQuality Normal
+    SCF
+        Iterations 300
+    End
+EndEngine
+eor

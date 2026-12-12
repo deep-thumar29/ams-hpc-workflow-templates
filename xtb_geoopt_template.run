@@ -1,0 +1,34 @@
+#!/bin/sh
+# AMS input: GFN1-xTB geometry optimisation (AMS DFTB engine).
+# Works for molecules, cluster models and periodic structures (add a Lattice).
+export AMS_JOBNAME=<NAME>
+"$AMSBIN/ams" << eor
+
+Task GeometryOptimization
+
+GeometryOptimization
+    MaxIterations <1000>
+End
+
+# Optional: freeze part of the structure, e.g. capping groups of a cluster model.
+# Tag those atoms with  region=fixed  in the Atoms block and uncomment:
+# Constraints
+#     FixedRegion fixed
+# End
+
+System
+    Charge 0
+    Atoms
+        <Element  x  y  z>            # append  region=fixed  to freeze an atom
+    End
+    # Lattice                         # include for periodic systems
+    #     <a1x a1y a1z>
+    #     <a2x a2y a2z>
+    #     <a3x a3y a3z>
+    # End
+End
+
+Engine DFTB
+    Model GFN1-xTB
+EndEngine
+eor

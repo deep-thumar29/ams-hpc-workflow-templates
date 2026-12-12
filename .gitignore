@@ -1,0 +1,7 @@
+# AMS / SLURM output
+*.results/
+*.out
+*.out.gz
+*.slurm.out
+*.rkf
+__pycache__/
