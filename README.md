@@ -1,15 +1,24 @@
 # Multiscale adsorption workflow templates for AMS on SLURM clusters
 
-Input templates and utilities for a three-tier computational protocol that characterises
+Input templates and utilities for a multi-stage computational protocol that characterises
 guest adsorption in porous frameworks with the
 [Amsterdam Modeling Suite (AMS)](https://www.scm.com):
 
-1. **Grand canonical Monte Carlo (GCMC)** sampling in the μVT ensemble, giving the
+0. **Structure preparation (GFN1-xTB):** geometry optimisation of the empty framework;
+   optimisation and vibrational frequency analysis of the isolated guest, which provides the
+   reference chemical potential μ°; placement of guest molecules at candidate adsorption sites
+   and rotational potential-energy scans of the guest orientation.
+1. **Grand canonical Monte Carlo (GCMC)** sampling in the μVT ensemble (UFF4MOF-II), started
+   from the empty framework or from pre-loaded configurations obtained in Stage 0, giving the
    equilibrium loading as a function of the guest chemical potential (pressure) and temperature.
 2. **Semi-empirical tight-binding (GFN1-xTB)** relaxation of representative host–guest
    configurations extracted from the GCMC trajectories.
 3. **Dispersion-corrected periodic DFT** (PBE-D3(BJ)/TZP, scalar-relativistic ZORA, BAND)
    single-point energies to evaluate host–guest binding energies on the relaxed geometries.
+
+Complementary analyses in the original study comprised force-field energy decomposition,
+cluster-model DFT (GFN1-xTB, ADF), molecular dynamics, nudged elastic band calculations and
+cage-occupancy and packing analysis; these follow the same job-array pattern.
 
 ![Multiscale adsorption workflow](docs/workflow.svg)
 
@@ -35,9 +44,9 @@ $$\Delta E_{\mathrm{bind}} = E_{\mathrm{host+guest}} - E_{\mathrm{host}} - E_{\m
 
 | File | Description |
 |---|---|
-| `gcmc_template.run` | GCMC at fixed μ and T; trial configurations are relaxed before Metropolis acceptance; UFF4MOF-II parameters |
-| `xtb_geoopt_template.run` | GFN1-xTB geometry optimisation (AMS DFTB engine) with an optional frozen region, e.g. capping groups of cluster models |
-| `band_singlepoint_template.run` | Periodic PBE-D3(BJ)/TZP single-point energy (BAND), scalar-relativistic ZORA |
+| `gcmc_template.run` | GCMC at fixed μ and T (Stage 1); trial configurations are relaxed before Metropolis acceptance; UFF4MOF-II parameters |
+| `xtb_geoopt_template.run` | GFN1-xTB geometry optimisation (AMS DFTB engine): framework and guest preparation (Stage 0), relaxation of GCMC configurations (Stage 2) and cluster models; optional frozen region |
+| `band_singlepoint_template.run` | Periodic PBE-D3(BJ)/TZP single-point energy (BAND), scalar-relativistic ZORA (Stage 3) |
 | `run_array.sh` | SLURM job-array driver; restart-safe (terminated jobs are skipped), with optional on-the-fly output compression |
 | `check_progress.sh` | Reports the instantaneous number of adsorbed molecules in running GCMC jobs |
 | `chemical_potential.py` | Interconverts pressure and chemical potential (kJ mol⁻¹ and hartree) |
@@ -60,9 +69,11 @@ segment, and production mean ± autocorrelation-corrected standard error.*
 sbatch --array=1-$(wc -l < joblist.txt) run_array.sh
 
 bash check_progress.sh                                   # monitor GCMC loading
+PRELOADED=<n0> bash check_progress.sh                    # GCMC started from n0 pre-adsorbed guests
 
 python chemical_potential.py --mu0 -40.0 --T 298.15 --P 1e-4 1e-3 1e-2
 python gcmc_loading_from_log.py NAME.results/ams.log --guest-mass 44.01 --host-mass 1664 -o loading.csv
+python gcmc_loading_from_log.py NAME.results/ams.log --preloaded <n0> -o loading.csv
 ```
 
 ## Recommended practice
